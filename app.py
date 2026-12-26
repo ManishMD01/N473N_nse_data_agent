@@ -1,18 +1,17 @@
-import os, streamlit as st
+import os, subprocess, psycopg2, pandas as pd, streamlit as st
 from dotenv import load_dotenv
 load_dotenv()
-import psycopg2, pandas as pd
-from agent import run as run_agent
+from agent import run
 
-st.title("NSE Market Agent")
-tab1, tab2 = st.tabs(["Interactive Analyst", "Watchlist & Pipeline"])
+st.set_page_config(page_title="NSE Agent", layout="wide")
+tab1, tab2 = st.tabs(["Interactive NSE Analyst", "Watchlist & Pipeline Monitor"])
 
 with tab1:
-    sym = st.text_input("Symbol", "RELIANCE")
+    sym = st.text_input("Symbol", "RELIANCE.NS")
     iv = st.selectbox("Interval", ["15m", "1h", "1d"])
-    q = st.text_input("Question", f"Analyze {sym}")
+    q = st.text_input("Question", "Analyze current setup")
     if st.button("Ask"):
-        st.write(run_agent(sym, iv))
+        st.write(run(sym, iv))
 
 with tab2:
     st.subheader("Sync status")
@@ -20,12 +19,15 @@ with tab2:
         conn = psycopg2.connect(os.getenv("DATABASE_URL"))
         df = pd.read_sql("SELECT * FROM sync_state ORDER BY last_synced_at DESC LIMIT 20", conn)
         st.dataframe(df)
-        ins = pd.read_sql("SELECT * FROM agent_insights ORDER BY created_at DESC LIMIT 20", conn)
+        ins = pd.read_sql("SELECT symbol,signal_action,created_at FROM agent_insights ORDER BY created_at DESC LIMIT 20", conn)
         st.dataframe(ins)
         conn.close()
     except Exception as e:
         st.error(str(e))
     if st.button("Sync + Scan"):
-        import subprocess
         subprocess.run(["python", "gdrive_sync.py", "--once"])
-        st.success("sync triggered")
+        for s in os.getenv("WATCHLIST_SYMBOLS", "").split(","):
+            if s.strip():
+                run(s.strip(), "15m")
+        st.success("done")
+        st.rerun()

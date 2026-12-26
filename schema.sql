@@ -21,8 +21,10 @@ CREATE TABLE IF NOT EXISTS agent_insights (
     symbol VARCHAR(30),
     timeframe VARCHAR(20),
     signal_ts TIMESTAMPTZ,
+    signal_action VARCHAR(10),
     technical_json JSONB,
     patterns_json JSONB,
+    behavior_json JSONB,
     forecast_json JSONB,
     llm_report TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()
