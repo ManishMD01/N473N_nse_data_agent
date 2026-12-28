@@ -66,10 +66,15 @@ def sync_once(stable_paths, push_pending):
     if staged.returncode == 1:
         print("Staged changes already exist; leaving the index untouched.", flush=True)
     elif stable_paths:
-        git("add", "--", *(str(path.relative_to(ROOT)) for path in stable_paths))
+        relative_paths = [str(path.relative_to(ROOT)) for path in stable_paths]
+        git("add", "--", *relative_paths)
         changed = git("diff", "--cached", "--quiet", check=False)
         if changed.returncode == 1:
-            git("commit", "-m", "Auto-sync generated training data")
+            try:
+                git("commit", "-m", "Auto-sync generated training data")
+            except subprocess.CalledProcessError:
+                git("reset", "--", *relative_paths, check=False)
+                raise
             print("Committed generated training data.", flush=True)
             push_pending = True
         elif changed.returncode not in (0, 1):
@@ -78,7 +83,7 @@ def sync_once(stable_paths, push_pending):
     if push_pending:
         pushed = git("push", "origin", "HEAD", check=False)
         if pushed.returncode == 0:
-            print("Pushed generated training data to origin.", flush=True)
+            print("Pushed local commits to origin.", flush=True)
             return False
         print(pushed.stderr.strip() or "Push failed; will retry.", flush=True)
         return True
