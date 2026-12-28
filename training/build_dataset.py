@@ -4,7 +4,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 load_dotenv()
 CUTOFF = os.getenv("TRAIN_CUTOFF_DATE", "2024-01-01")
-CACHE = Path("../data_cache")
+ROOT = Path(__file__).resolve().parent.parent
+CACHE = ROOT / "data_cache"
 
 def load_df():
     con = duckdb.connect()
@@ -82,8 +83,8 @@ def main():
                     {"role": "assistant", "content": r["label"]},
                 ]}
                 f.write(json.dumps(obj) + "\n")
-    to_chatml(train_df, "training/nse_train.jsonl")
-    to_chatml(val_df, "training/nse_val.jsonl")
+    to_chatml(train_df, str(ROOT / "training" / "nse_train.jsonl"))
+    to_chatml(val_df, str(ROOT / "training" / "nse_val.jsonl"))
     print("done", len(train_df), len(val_df))
 
 if __name__ == "__main__":
