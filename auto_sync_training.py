@@ -68,10 +68,13 @@ def sync_once(stable_paths, push_pending):
     subjects = unpushed_commit_subjects()
     if subjects is None:
         print("No origin tracking ref is available; skipping automatic sync.", flush=True)
-        return push_pending
-    if any(subject != AUTO_COMMIT_MESSAGE for subject in subjects):
-        print("Local commits are ahead of origin; skipping automatic sync to avoid pushing unrelated work.", flush=True)
-        return push_pending
+        can_push = False
+    else:
+        can_push = all(subject == AUTO_COMMIT_MESSAGE for subject in subjects)
+        if subjects and not can_push:
+            print("Local commits are ahead of origin; generated data will be committed locally, but not pushed until those commits are synced.", flush=True)
+        elif subjects:
+            push_pending = True
 
     staged = git("diff", "--cached", "--quiet", check=False)
     if staged.returncode not in (0, 1):
@@ -94,7 +97,7 @@ def sync_once(stable_paths, push_pending):
         elif changed.returncode not in (0, 1):
             print("Could not inspect staged changes; skipping commit.", flush=True)
 
-    if push_pending:
+    if push_pending and can_push:
         pushed = git("push", "origin", "HEAD", check=False)
         if pushed.returncode == 0:
             print("Pushed local commits to origin.", flush=True)
