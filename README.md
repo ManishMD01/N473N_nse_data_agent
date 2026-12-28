@@ -10,8 +10,14 @@ Requires Python 3.9 or newer. To select a specific installed Python, run `PYTHON
 5. streamlit run app.py
 
 ## Training
-cd training && python build_dataset.py && python train_qlora.py
-ollama create nse-custom-llm -f Modelfile
+See [training/README.md](training/README.md) for the full guide.
+
+Basic flow from the repository root (set `TRAIN_CUTOFF_DATE` inside your data range; the bundled data ends 2021-04-30, so the default 2024-01-01 leaves an empty validation split):
+
+    export TRAIN_CUTOFF_DATE=2021-01-01
+    python training/build_dataset.py
+    python training/train_qlora.py
+    cd training && ollama create nse-custom-llm -f Modelfile
 
 ## Training artifact auto-sync
 Run `python auto_sync_training.py` from the repository root to continuously watch the generated training datasets, training checkpoints, model files, and `Modelfile`. Stable changes are committed and pushed to the current branch on `origin`; Git credentials must already be configured. The watcher stages only these generated outputs and pauses commits while other changes are already staged. Files at least 100 MiB are skipped because GitHub rejects them; use Git LFS or another artifact store for larger model files.
