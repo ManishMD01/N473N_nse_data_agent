@@ -81,6 +81,17 @@ def _validate_config(cfg):
     _require_int(build["relative_volume_window"], "build.relative_volume_window")
     _require_int(build["forecast_horizon"], "build.forecast_horizon")
     _require_int(build["warmup_bars"], "build.warmup_bars")
+    minimum_warmup = max(
+        build["rsi_length"],
+        build["ema_fast"],
+        build["ema_slow"],
+        build["atr_length"],
+        build["relative_volume_window"],
+    )
+    if build["warmup_bars"] < minimum_warmup:
+        raise ValueError(
+            f"build.warmup_bars ({build['warmup_bars']}) must be at least the largest indicator window ({minimum_warmup})"
+        )
     _require_number(build["buy_threshold"], "build.buy_threshold", strict=True)
     _require_number(build["sell_threshold"], "build.sell_threshold", strict=True)
     _require_bool(build["balance_classes"], "build.balance_classes")

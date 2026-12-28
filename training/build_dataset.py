@@ -1,3 +1,4 @@
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -9,8 +10,15 @@ from dotenv import load_dotenv
 
 from config_loader import load_config
 
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Build the NSE training dataset.")
+    parser.add_argument("--config", default=None, help="Path to a JSON config file (default: training/config.json)")
+    return parser.parse_args()
+
+
 load_dotenv()
-BUILD = load_config()["build"]
+BUILD = load_config(parse_args().config)["build"]
 
 
 def load_df():
@@ -101,6 +109,9 @@ def main():
         for i in range(warmup, len(group) - horizon):
             row = group.iloc[i]
             fwd = row["fwd"]
+            features = (row["rsi"], row["ema_fast"], row["ema_slow"], row["atr"], row["relvol"], fwd)
+            if not np.all(np.isfinite(features)):
+                continue
             if fwd > buy_threshold:
                 label = "BUY"
             elif fwd < -sell_threshold:

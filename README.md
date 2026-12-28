@@ -12,9 +12,10 @@ Requires Python 3.9 or newer. To select a specific installed Python, run `PYTHON
 ## Training
 See [training/README.md](training/README.md) for the full guide.
 
-Basic flow from the repository root (set `TRAIN_CUTOFF_DATE` inside your data range; the bundled data ends 2021-04-30, so the default 2024-01-01 leaves an empty validation split):
+Build and training parameters are in [training/config.json](training/config.json). The default cutoff `2021-01-01` works with the bundled data (ends 2021-04-30); change it for newer data.
 
-    export TRAIN_CUTOFF_DATE=2021-01-01
+Basic flow from the repository root:
+
     python training/build_dataset.py
     python training/train_qlora.py
     cd training && ollama create nse-custom-llm -f Modelfile
