@@ -51,6 +51,7 @@ def main():
     for sym, g in df.groupby("symbol"):
         g = g.reset_index(drop=True)
         close = g["close"]
+        autocorr = float(close.pct_change().autocorr())
         g["rsi14"] = rsi(close, 14)
         g["ema20"] = ema(close, 20)
         g["ema50"] = ema(close, 50)
@@ -63,8 +64,7 @@ def main():
             if fwd > 0.01: label = "BUY"
             elif fwd < -0.01: label = "SELL"
             else: label = "HOLD"
-            stats = {"autocorr": float(g["close"].pct_change().autocorr())}
-            content = f"Symbol {sym} RSI {row['rsi14']:.2f} EMA20 {row['ema20']:.2f} EMA50 {row['ema50']:.2f} ATR {row['atr14']:.4f} RelVol {row['relvol']:.2f} autocorr {stats['autocorr']:.3f}"
+            content = f"Symbol {sym} RSI {row['rsi14']:.2f} EMA20 {row['ema20']:.2f} EMA50 {row['ema50']:.2f} ATR {row['atr14']:.4f} RelVol {row['relvol']:.2f} autocorr {autocorr:.3f}"
             out_rows.append({"ts": row["ts"], "label": label, "content": content})
     train_df = pd.DataFrame([r for r in out_rows if str(r["ts"])[:10] < CUTOFF])
     val_df = pd.DataFrame([r for r in out_rows if str(r["ts"])[:10] >= CUTOFF])
