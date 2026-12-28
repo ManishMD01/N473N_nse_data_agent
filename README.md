@@ -1,6 +1,8 @@
 # NSE Data Agent
 
 ## Setup
+Requires Python 3.9 or newer. To select a specific installed Python, run `PYTHON=python3.12 ./setup.sh`.
+
 1. cp .env.example .env and fill values
 2. psql -f schema.sql
 3. pip install -r requirements.txt
