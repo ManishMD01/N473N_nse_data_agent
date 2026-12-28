@@ -134,7 +134,7 @@ If your real data extends past 2024-01-01 and you want that split, set `build.cu
 - Put OHLCV files in `data_cache/` (CSV or Parquet). The current builder reads CSV and Parquet; `.duckdb` files are ignored even though the extension is checked.
 - Required columns (case-insensitive): `symbol` or `ticker`, `date`/`timestamp`/`datetime`, `open`, `high`, `low`, `close`, and `volume` or `vol`. The defaults are in `build.column_aliases`; add `ltp` as a `close` alias there if your data uses it instead of `close`.
 - One row per bar per symbol is expected. Sort/duplicate-free timestamps are preferred; the builder does not deduplicate.
-- Keep `data_cache/` limited to OHLCV files. The loader ignores unreadable files, but a readable CSV without the required columns can raise a `KeyError` during feature computation.
+- Keep `data_cache/` limited to OHLCV files. The loader ignores unreadable files, but a readable CSV without the required columns raises a clear `ValueError` listing the missing columns.
 - Timestamps are parsed as UTC and converted to `build.timezone` (default Asia/Kolkata); the split uses the resulting date. Date-only inputs are treated as midnight UTC and remain on the same calendar date in IST.
 - With the defaults (`warmup_bars=50`, `forecast_horizon=5`), each symbol needs at least ~56 rows: the first sample starts at index 50 and the last 5 bars are needed for the label. Larger indicator windows or a different warm-up/horizon change this; the config loader requires `warmup_bars` to be at least the largest indicator window.
 
@@ -153,7 +153,7 @@ Expected output:
 done <train_rows> <val_rows>
 ```
 
-Both counts must be greater than zero. Then check:
+With the bundled data and current defaults, that is `done 132285 1935`; the checked-in JSONLs contain 132,285 training and 1,935 validation rows. Counts vary with your data and config, but both must be greater than zero. Then check:
 
 ```bash
 wc -l training/nse_train.jsonl training/nse_val.jsonl
@@ -165,7 +165,7 @@ If validation is `0`, `build.cutoff_date` is after the latest bar. Set it in `co
 Notes and current limitations:
 
 - When `build.balance_classes` is true, each split is balanced to the smallest class, so `BUY`, `SELL`, and `HOLD` counts are equal in each file. This can discard a lot of data and changes the class prior relative to the raw market. Set it to `false` to keep the natural distribution.
-- With the previous default cutoff `2024-01-01`, a build produced 134,220 training rows and 0 validation rows on the bundled data. The new default cutoff `2021-01-01` produces a non-empty validation split; the checked-in JSONL files may need to be regenerated with the new config.
+- With the previous default cutoff `2024-01-01`, a build produced 134,220 training rows and 0 validation rows on the bundled data (it ends `2021-04-30`). The current default `2021-01-01` produces a non-empty validation split, and the checked-in JSONLs are from that build (132,285/1,935 rows with defaults).
 - The builder takes several minutes for 100k+ rows on CPU; the per-row loop dominates. Let it finish and look for `done ...`.
 - `autocorr` is currently computed over the full symbol history, including bars after the row being classified. That is a lookahead leak. For a leak-free model, compute it on a trailing/expanding window or remove it. (The build computes it once per symbol rather than once per row, but the full-sample window remains.)
 - Generated files may be committed/pushed by `auto_sync_training.py` if that watcher is running; see the root README.

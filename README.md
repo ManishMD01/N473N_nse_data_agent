@@ -12,10 +12,11 @@ Requires Python 3.9 or newer. To select a specific installed Python, run `PYTHON
 ## Training
 See [training/README.md](training/README.md) for the full guide.
 
-Build and training parameters are in [training/config.json](training/config.json). The default cutoff `2021-01-01` works with the bundled data (ends 2021-04-30); change it for newer data.
+Build and training parameters are in [training/config.json](training/config.json). The default cutoff `2021-01-01` works with the bundled data (ends 2021-04-30); change it for newer data. With bundled data and defaults, the build emits 132,285 train / 1,935 val rows (the checked-in JSONLs). Use `--config path/to/config.json` or `TRAINING_CONFIG=path/to/config.json` for an alternate file.
 
-Basic flow from the repository root:
+Basic flow from the repository root, after activating the venv:
 
+    source venv/bin/activate
     python training/build_dataset.py
     python training/train_qlora.py
     cd training && ollama create nse-custom-llm -f Modelfile
