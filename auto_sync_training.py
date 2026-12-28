@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MAX_GITHUB_FILE_SIZE = 100 * 1024 * 1024
+AUTO_COMMIT_MESSAGE = "Auto-sync generated training data"
 FIXED_OUTPUTS = (
     Path("training/nse_train.jsonl"),
     Path("training/nse_val.jsonl"),
@@ -46,19 +47,32 @@ def generated_files():
     return sorted(result)
 
 
-def remote_push_pending():
+def unpushed_commit_subjects():
     branch = git("branch", "--show-current").stdout.strip()
     if not branch:
         raise RuntimeError("Could not determine the current Git branch")
     remote_ref = f"origin/{branch}"
     exists = git("rev-parse", "--verify", remote_ref, check=False)
     if exists.returncode:
-        return True
-    ahead = git("rev-list", "--count", f"{remote_ref}..HEAD")
-    return int(ahead.stdout.strip()) > 0
+        return None
+    commits = git("log", "--format=%s", f"{remote_ref}..HEAD")
+    return commits.stdout.splitlines()
+
+
+def remote_push_pending():
+    subjects = unpushed_commit_subjects()
+    return bool(subjects) and all(subject == AUTO_COMMIT_MESSAGE for subject in subjects)
 
 
 def sync_once(stable_paths, push_pending):
+    subjects = unpushed_commit_subjects()
+    if subjects is None:
+        print("No origin tracking ref is available; skipping automatic sync.", flush=True)
+        return push_pending
+    if any(subject != AUTO_COMMIT_MESSAGE for subject in subjects):
+        print("Local commits are ahead of origin; skipping automatic sync to avoid pushing unrelated work.", flush=True)
+        return push_pending
+
     staged = git("diff", "--cached", "--quiet", check=False)
     if staged.returncode not in (0, 1):
         print("Could not inspect the Git index; skipping this sync.", flush=True)
@@ -71,7 +85,7 @@ def sync_once(stable_paths, push_pending):
         changed = git("diff", "--cached", "--quiet", check=False)
         if changed.returncode == 1:
             try:
-                git("commit", "-m", "Auto-sync generated training data")
+                git("commit", "-m", AUTO_COMMIT_MESSAGE)
             except subprocess.CalledProcessError:
                 git("reset", "--", *relative_paths, check=False)
                 raise
