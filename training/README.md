@@ -47,6 +47,8 @@ The loader rejects invalid combinations (for example, neither/both of `max_steps
 
 Pass it with `--config path/to/config.json` or `TRAINING_CONFIG=path/to/config.json`.
 
+With the bundled `config.json`, build defaults are: cutoff `2021-01-01`, cache `data_cache`, outputs `training/nse_train.jsonl` and `training/nse_val.jsonl`, timezone `Asia/Kolkata`, RSI 14, EMA 20/50, ATR 14, relative-volume window 20, forecast horizon 5, warm-up 50 bars, thresholds 1%/1%, class balancing enabled with seed 42.
+
 ## 1. What the training pipeline does
 
 1. `build_dataset.py` reads every `.csv`/`.parquet` file under `data_cache/` (recursively), normalizes OHLCV column names, converts timestamps to Asia/Kolkata, and computes per symbol:
