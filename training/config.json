@@ -1,6 +1,6 @@
 {
   "build": {
-    "cache_dir": "data_cache",
+    "cache_dir": "processed_data",
     "train_output": "training/nse_train.jsonl",
     "validation_output": "training/nse_val.jsonl",
     "cutoff_date": "2021-01-01",

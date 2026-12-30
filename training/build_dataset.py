@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
 
-from config_loader import load_config
+from config_loader import load_config, ROOT
 
 
 def parse_args():
@@ -24,15 +24,19 @@ BUILD = load_config(parse_args().config)["build"]
 def load_df():
     con = duckdb.connect()
     frames = []
-    for path in BUILD["cache_dir"].rglob("*"):
-        if path.suffix.lower() in (".csv", ".parquet"):
-            try:
-                if path.suffix.lower() == ".csv":
-                    frames.append(con.execute(f"SELECT * FROM read_csv_auto('{path}')").df())
-                else:
-                    frames.append(con.execute(f"SELECT * FROM read_parquet('{path}')").df())
-            except Exception:
-                pass
+    dirs = [ROOT / "data_cache", ROOT / "processed_data"]
+    for d in dirs:
+        if not d.exists():
+            continue
+        for path in d.rglob("*"):
+            if path.suffix.lower() in (".csv", ".parquet"):
+                try:
+                    if path.suffix.lower() == ".csv":
+                        frames.append(con.execute(f"SELECT * FROM read_csv_auto('{path}')").df())
+                    else:
+                        frames.append(con.execute(f"SELECT * FROM read_parquet('{path}')").df())
+                except Exception:
+                    pass
     con.close()
     if not frames:
         return pd.DataFrame()
@@ -158,6 +162,19 @@ def main():
 
     to_chatml(train_df, BUILD["train_output"])
     to_chatml(val_df, BUILD["validation_output"])
+    # Archive newly placed source files into processed_data/
+    import shutil
+    incoming = ROOT / "data_cache"
+    archive = ROOT / "processed_data"
+    archive.mkdir(parents=True, exist_ok=True)
+    if incoming.exists():
+        for path in incoming.iterdir():
+            dest = archive / path.name
+            if path.is_dir():
+                shutil.copytree(path, dest, dirs_exist_ok=True)
+                shutil.rmtree(path)
+            else:
+                shutil.move(str(path), str(dest))
     if train_df.empty or val_df.empty:
         print("warning: empty train or validation split; check build.cutoff_date", file=sys.stderr)
     print("done", len(train_df), len(val_df))

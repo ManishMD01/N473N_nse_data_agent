@@ -73,8 +73,6 @@ def main():
         model=model,
         train_dataset=ds["train"],
         eval_dataset=ds["validation"],
-        dataset_text_field="text",
-        max_seq_length=train_cfg["max_seq_length"],
         args=TrainingArguments(**training_args),
     )
     trainer.train()
@@ -96,6 +94,14 @@ def main():
     with train_cfg["modelfile_path"].open("w") as handle:
         handle.write(f'FROM {from_path}\nPARAMETER temperature {temperature}\nSYSTEM "{system}"\n')
 
+    # Archive training data JSONLs after training completes
+    import shutil
+    archive = Path(train_cfg["train_file"]).resolve().parent / "archive"
+    archive.mkdir(parents=True, exist_ok=True)
+    for key in ("train_file", "validation_file"):
+        src = Path(train_cfg[key])
+        if src.exists():
+            shutil.move(str(src), str(archive / src.name))
     print("done")
 
 
