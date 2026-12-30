@@ -71,7 +71,6 @@ def main():
 
     trainer = SFTTrainer(
         model=model,
-        tokenizer=tokenizer,
         train_dataset=ds["train"],
         eval_dataset=ds["validation"],
         dataset_text_field="text",
